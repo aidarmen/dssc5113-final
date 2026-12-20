@@ -1,0 +1,17 @@
+epoch: 1 train loss: 1.1268 val macro-F1: 0.7803
+epoch: 2 train loss: 0.4484 val macro-F1: 0.7652
+epoch: 3 train loss: 0.2794 val macro-F1: 0.7959
+epoch: 4 train loss: 0.1805 val macro-F1: 0.8005
+epoch: 5 train loss: 0.1248 val macro-F1: 0.806
+epoch: 6 train loss: 0.0897 val macro-F1: 0.8032
+epoch: 7 train loss: 0.0743 val macro-F1: 0.8092
+epoch: 8 train loss: 0.0534 val macro-F1: 0.8036
+epoch: 9 train loss: 0.052 val macro-F1: 0.7867
+epoch: 10 train loss: 0.0409 val macro-F1: 0.8084
+epoch: 11 train loss: 0.0362 val macro-F1: 0.8222
+epoch: 12 train loss: 0.0298 val macro-F1: 0.8163
+epoch: 13 train loss: 0.0332 val macro-F1: 0.788
+epoch: 14 train loss: 0.0362 val macro-F1: 0.8174
+epoch: 15 train loss: 0.032 val macro-F1: 0.8153
+best epoch: 11
+best val macro-F1: 0.8222

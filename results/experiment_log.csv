@@ -1,0 +1,7 @@
+run,date,model,seed,epochs,lr,weight_decay,batch_size,image_size,best_epoch,val_macro_f1,val_acc,minutes,status,notes,command
+scratch_s0,2026-12-20 17:44,scratch,0,30,0.001,0.0001,32,224,29,0.3897,0.4146,38.5,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/scratch.json 0
+scratch_s2,2026-12-20 17:44,scratch,2,30,0.001,0.0001,32,224,26,0.3798,0.4146,38.9,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/scratch.json 2
+scratch_s1,2026-12-20 17:44,scratch,1,30,0.001,0.0001,32,224,30,0.394,0.4174,39.0,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/scratch.json 1
+resnet18_s0,2026-12-20 18:23,resnet18,0,15,0.0001,0.0001,32,224,15,0.8074,0.8179,13.7,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/resnet18.json 0
+resnet18_s2,2026-12-20 18:23,resnet18,2,15,0.0001,0.0001,32,224,11,0.8222,0.8291,14.2,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/resnet18.json 2
+resnet18_s1,2026-12-20 18:23,resnet18,1,15,0.0001,0.0001,32,224,3,0.783,0.7927,14.2,ok,3 runs at once on one M4 GPU,python scripts/train.py configs/resnet18.json 1
