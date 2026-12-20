@@ -141,6 +141,53 @@ photos, and can it tell when it is unsure?
 | Selective prediction | coverage against accuracy, threshold chosen on validation |
 | Failure gallery | at least 12 phone errors grouped by cause |
 
+## Results
+
+All numbers are printed by `python scripts/analysis.py` (saved in `results/analysis_output.txt`) and
+`python scripts/failures.py`. The phone test set was evaluated once, by `scripts/evaluate_test.py`, after all
+training and after the training results were committed (commit 1edcc30).
+
+| Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] |
+|---|---|---|---|
+| Scratch CNN | 0.3879 (0.0073) | 0.1628 (0.044) | 0.225 [0.1676, 0.2834] |
+| ResNet-18 fine-tuned | 0.8042 (0.0198) | 0.8048 (0.0211) | -0.0006 [-0.0528, 0.0514] |
+
+- Phone macro-F1, ResNet-18 minus scratch (paired bootstrap, 10,000 resamples): 0.6419, 95% CI [0.5898, 0.6945].
+- Temperature scaling (T fitted on validation, 1.016 to 1.267): ECE went down in some runs and up in others; see
+  `results/analysis_output.txt`. ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
+- Selective prediction (ResNet-18 seed 0): threshold 0.7487, chosen on validation as the lowest confidence where
+  the kept validation images are at least 95% right (0.9514 at coverage 0.6919). On phone photos: coverage 0.685,
+  accuracy on kept photos 0.8824, against 0.7875 on all photos.
+- Failure gallery: `results/figures/failures.png`; all 58 phone errors of ResNet-18 seed 0 with a cause are in
+  `results/failure_causes.csv` (angle 21, look-alike 20, privacy blur 5, hand in photo 5, unclear 4, dim light 3).
+
+Hypotheses: (1) holds; (2) is wrong for ResNet-18, which did not drop; it holds for the scratch CNN; (3) is mixed,
+temperature scaling did not lower ECE in every run, and the validation threshold gives 0.8824 instead of 0.95 on
+phone photos; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
+mug -> spoon (11) and extension_cord -> headphones (10) were not expected.
+
+Limitation: the phone set has one object per class, so its photos are not independent and the CIs above are too
+narrow for "any phone photo of these classes".
+
+## Experiment log
+
+`results/experiment_log.csv` has one row per training run with its exact command; per-epoch output is in
+`results/train_logs/`. All 6 runs finished. The 3 runs of each model were trained at the same time on one M4 GPU,
+so the minutes in the log are longer than one run alone. Attempts that failed before training:
+
+- The Commons search API returned 429 and "too busy"; I switched to listing categories.
+- 400 px thumbnails were refused with HTTP 400 (Commons serves only standard widths); I switched to 500 px.
+- A generic User-Agent was throttled; with the project URL as contact the download ran at about 1 image per second.
+- The CLIP filter without a margin removed 178 of 300 violins, mostly real violins called "cello"; with the 0.02
+  margin it removed 93 (set MARGIN = 0 in `scripts/clean_web.py` to see the first result).
+- The scratch CNN was planned for 40 epochs; I cut it to 30 before any training to fit the time budget. Its best
+  epochs were 26, 29 and 30, so it was still improving and may be undertrained.
+
+## Trained weights
+
+GitHub release v1.0: https://github.com/aidarmen/dssc5113-final/releases/tag/v1.0 (all 6 runs).
+`scripts/predict.py` downloads `resnet18_s0.pt` from there on the first run.
+
 ## How to run
 
 Tested with Python 3.13.5 on an Apple M4 MacBook (PyTorch MPS backend); it also runs on CPU or CUDA.
@@ -158,6 +205,10 @@ python scripts/predict.py my_photo.HEIC 0.8
 ```
 
 The same demo is the single cell in `demo.ipynb`.
+
+`project.ipynb` walks through the whole project in simple words (data, models, results, failures) and runs only
+from saved files, in about a minute. The report and slides are in `report/` (`sh report/make_pdf.sh`,
+`python report/make_figures.py`, `python report/make_slides.py`).
 
 Reproduce every number in the report from the saved predictions, without retraining:
 

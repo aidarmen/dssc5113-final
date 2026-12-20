@@ -68,6 +68,19 @@ def main():
     for cause in order:
         print("cause", cause, len(groups[cause]))
 
+    # are the kettle errors the photos where I blurred my reflection?
+    wrong = set()
+    for row in rows:
+        wrong.add(row["file"])
+    for blurred in ["True", "False"]:
+        n, e = 0, 0
+        for row in csv.DictReader(open("data/test_manifest.csv")):
+            if row["label"] == "kettle" and row["blurred"] == blurred:
+                n += 1
+                if row["file"] in wrong:
+                    e += 1
+        print("kettle photos with blurred =", blurred, "errors:", e, "of", n)
+
     cols = 6
     fig, axes = plt.subplots(len(order), cols, figsize=(cols * 2, len(order) * 2.3))
     for r, cause in enumerate(order):
