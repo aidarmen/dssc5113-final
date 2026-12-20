@@ -187,6 +187,11 @@ so the minutes in the log are longer than one run alone. Attempts that failed be
   margin it removed 93 (to see the first result, set MARGIN = 0 in step 3 and delete `data/web_removed.csv`).
 - The scratch CNN was planned for 40 epochs; I cut it to 30 before any training to fit the time budget. Its best
   epochs were 26, 29 and 30, so it was still improving and may be undertrained.
+- After the test, I checked this on validation only (step 11 of `project.ipynb`, `configs/scratch_100.json`, runs
+  `scratch_100_s0` to `_s2` in the log): with 100 epochs the scratch CNN reaches validation macro-F1 0.5254
+  (SD 0.0047) against 0.3879 with 30 epochs, so the baseline was undertrained. It is still far below ResNet-18
+  (0.8042). These runs were never run on the phone photos, so no result above changes. Their weights are not in
+  the release.
 
 ## Trained weights
 
@@ -210,13 +215,14 @@ jupyter nbconvert --to notebook --execute --inplace project.ipynb
 ```
 
 All the code is in `project.ipynb`, in the order it was run, with short explanations: download, test set
-preparation, CLIP filter, split, models, training, the one test evaluation, analysis, failure gallery and demo.
+preparation, CLIP filter, split, models, training, the one test evaluation, analysis, failure gallery and demo,
+and (step 11, after the test) the scratch CNN trained for 100 epochs, checked on validation only.
 Each slow step first loads its saved result from the repository and only does the work if the file is missing, so
 the notebook runs in under a minute, prints exactly the numbers of the report and never evaluates the test set a
 second time. To redo a step from scratch, delete its saved file (for example a run's row in
 `results/experiment_log.csv` to train it again).
 
-Inference demo on a new photo (JPG, PNG or iPhone HEIC): after running the notebook, the last cell is
+Inference demo on a new photo (JPG, PNG or iPhone HEIC): after running the notebook, step 10 is
 
 ```python
 predict_photo("demo/new_photo.jpg")          # a phone photo that is not in the test set
@@ -225,3 +231,15 @@ predict_photo("my_photo.HEIC", 0.9)          # optional second number: another a
 
 It prints the top 3 classes and the answer, or "unsure" when the calibrated confidence is below the threshold
 chosen on validation.
+
+Web app demo, one command, separate from the notebook:
+
+```sh
+python app.py
+```
+
+Then open http://localhost:8000 in a browser. Choose or drop several photos at once (JPG, PNG or iPhone HEIC); each
+card shows what the model sees, the top 3 classes with calibrated probabilities and the answer. The slider changes
+the abstain threshold (it starts at the value chosen on validation) and the page counts how many photos are
+answered. It uses ResNet-18 seed 0 (downloaded from the release if missing) and only Python's built-in web server,
+and it runs on this computer only. Stop it with Ctrl+C.
