@@ -1,0 +1,35 @@
+scratch val macro-F1 per seed: [0.3897, 0.394, 0.3798]
+scratch phone macro-F1 per seed: [0.2123, 0.1483, 0.128]
+scratch val macro-F1 mean: 0.3879 SD: 0.0073
+scratch phone macro-F1 mean: 0.1628 SD: 0.044
+resnet18 val macro-F1 per seed: [0.8074, 0.783, 0.8222]
+resnet18 phone macro-F1 per seed: [0.7831, 0.8252, 0.8061]
+resnet18 val macro-F1 mean: 0.8042 SD: 0.0198
+resnet18 phone macro-F1 mean: 0.8048 SD: 0.0211
+phone macro-F1 resnet18 minus scratch: 0.6419
+95% CI: [0.5898, 0.6945]
+scratch domain drop (val minus phone macro-F1): 0.225
+scratch domain drop 95% CI: [0.1676, 0.2834]
+resnet18 domain drop (val minus phone macro-F1): -0.0006
+resnet18 domain drop 95% CI: [-0.0528, 0.0514]
+scratch seed 0 temperature: 1.116
+scratch seed 0 val ECE before: 0.0777 after: 0.0678
+scratch seed 0 phone ECE before: 0.1692 after: 0.1566
+scratch seed 1 temperature: 1.055
+scratch seed 1 val ECE before: 0.0822 after: 0.0674
+scratch seed 1 phone ECE before: 0.2013 after: 0.189
+scratch seed 2 temperature: 1.016
+scratch seed 2 val ECE before: 0.0611 after: 0.0708
+scratch seed 2 phone ECE before: 0.2137 after: 0.2137
+resnet18 seed 0 temperature: 1.233
+resnet18 seed 0 val ECE before: 0.0422 after: 0.0375
+resnet18 seed 0 phone ECE before: 0.0873 after: 0.051
+resnet18 seed 1 temperature: 1.046
+resnet18 seed 1 val ECE before: 0.0459 after: 0.059
+resnet18 seed 1 phone ECE before: 0.0636 after: 0.086
+resnet18 seed 2 temperature: 1.267
+resnet18 seed 2 val ECE before: 0.0699 after: 0.0322
+resnet18 seed 2 phone ECE before: 0.08 after: 0.0615
+threshold chosen on validation: 0.7487
+val coverage at threshold: 0.6919 accuracy on kept: 0.9514 accuracy on all: 0.8179
+phone coverage at threshold: 0.685 accuracy on kept: 0.8824 accuracy on all: 0.7875

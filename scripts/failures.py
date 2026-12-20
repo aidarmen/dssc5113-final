@@ -1,7 +1,8 @@
 # Failure gallery for the main model (ResNet-18, seed 0) on the phone photos.
 # Usage: python scripts/failures.py
 # First run: writes results/failure_causes.csv with an empty cause column, to be filled by hand after looking at
-# each photo (light, angle, background, look-alike, label error). Second run: draws the gallery grouped by cause.
+# each photo (look-alike, angle, hand in photo, dim light, privacy blur, unclear). Second run: prints the counts and
+# draws the gallery, one row per cause with up to 6 examples (all errors are listed in the csv).
 import csv
 import json
 import os
@@ -17,6 +18,21 @@ from analysis import load, softmax
 from common import CLASSES
 
 CAUSES = "results/failure_causes.csv"
+
+
+def spread(items):
+    # one example of each kind of mistake (true -> pred) first, so a row does not show the same mistake 6 times
+    out = []
+    left = list(items)
+    while left:
+        seen = []
+        for row in list(left):
+            pair = (row["true"], row["pred"])
+            if pair not in seen:
+                seen.append(pair)
+                out.append(row)
+                left.remove(row)
+    return out
 
 
 def main():
@@ -39,32 +55,32 @@ def main():
         return
 
     rows = list(csv.DictReader(open(CAUSES)))
+    pairs = {}
     groups = {}
     for row in rows:
+        pair = row["true"] + " -> " + row["pred"]
+        pairs[pair] = pairs.get(pair, 0) + 1
         groups.setdefault(row["cause"], []).append(row)
-    for cause in groups:
-        print(cause, len(groups[cause]))
+    print("errors:", len(rows))
+    for pair in sorted(pairs, key=pairs.get, reverse=True):
+        print(pair, pairs[pair])
+    order = sorted(groups, key=lambda cause: len(groups[cause]), reverse=True)
+    for cause in order:
+        print("cause", cause, len(groups[cause]))
 
     cols = 6
-    n_rows = 0
-    for cause in groups:
-        n_rows += (len(groups[cause]) + cols - 1) // cols
-    fig, axes = plt.subplots(n_rows, cols, figsize=(cols * 2, n_rows * 2.3))
-    axes = np.array(axes).reshape(n_rows, cols)
-    r = 0
-    for cause in groups:
-        items = groups[cause]
-        for k in range(0, len(items), cols):
-            for c in range(cols):
-                ax = axes[r, c]
-                ax.axis("off")
-                if k + c < len(items):
-                    row = items[k + c]
-                    ax.imshow(ImageOps.exif_transpose(Image.open(row["file"])))
-                    ax.set_title(f"{row['true']} -> {row['pred']}\n{row['confidence']}", fontsize=8)
-            axes[r, 0].text(-0.15, 0.5, cause, transform=axes[r, 0].transAxes, rotation=90, ha="right",
-                            va="center", fontsize=10)
-            r += 1
+    fig, axes = plt.subplots(len(order), cols, figsize=(cols * 2, len(order) * 2.3))
+    for r, cause in enumerate(order):
+        items = spread(groups[cause])
+        for c in range(cols):
+            ax = axes[r, c]
+            ax.axis("off")
+            if c < len(items):
+                row = items[c]
+                ax.imshow(ImageOps.fit(Image.open(row["file"]), (300, 300)))
+                ax.set_title(f"{row['true']} -> {row['pred']}\n{row['confidence']}", fontsize=8)
+        axes[r, 0].text(-0.15, 0.5, f"{cause} ({len(items)})", transform=axes[r, 0].transAxes, rotation=90,
+                        ha="right", va="center", fontsize=10)
     fig.tight_layout()
     fig.savefig("results/figures/failures.png", dpi=120)
 

@@ -1,0 +1,59 @@
+file,true,pred,confidence,cause
+data/test_phone/ukulele/ukulele_005.jpg,ukulele,violin,0.636,look-alike
+data/test_phone/ukulele/ukulele_007.jpg,ukulele,violin,0.357,angle
+data/test_phone/ukulele/ukulele_008.jpg,ukulele,violin,0.455,angle
+data/test_phone/ukulele/ukulele_010.jpg,ukulele,spoon,0.349,unclear
+data/test_phone/ukulele/ukulele_011.jpg,ukulele,violin,0.475,angle
+data/test_phone/ukulele/ukulele_023.jpg,ukulele,violin,0.401,dim light
+data/test_phone/ukulele/ukulele_029.jpg,ukulele,violin,0.198,unclear
+data/test_phone/kettle/kettle_025.jpg,kettle,mug,0.52,privacy blur
+data/test_phone/kettle/kettle_026.jpg,kettle,mug,0.531,privacy blur
+data/test_phone/kettle/kettle_027.jpg,kettle,mug,0.621,privacy blur
+data/test_phone/kettle/kettle_028.jpg,kettle,mug,0.818,privacy blur
+data/test_phone/kettle/kettle_032.jpg,kettle,mug,0.671,privacy blur
+data/test_phone/mug/mug_001.jpg,mug,spoon,0.56,angle
+data/test_phone/mug/mug_002.jpg,mug,spoon,0.949,angle
+data/test_phone/mug/mug_003.jpg,mug,spoon,0.895,angle
+data/test_phone/mug/mug_004.jpg,mug,spoon,0.818,angle
+data/test_phone/mug/mug_017.jpg,mug,spoon,0.753,dim light
+data/test_phone/mug/mug_019.jpg,mug,spoon,0.503,angle
+data/test_phone/mug/mug_021.jpg,mug,spoon,0.687,angle
+data/test_phone/mug/mug_022.jpg,mug,spoon,0.743,angle
+data/test_phone/mug/mug_030.jpg,mug,spoon,0.955,angle
+data/test_phone/mug/mug_031.jpg,mug,spoon,0.948,angle
+data/test_phone/mug/mug_032.jpg,mug,spoon,0.724,angle
+data/test_phone/extension_cord/extension_cord_002.jpg,extension_cord,headphones,0.388,look-alike
+data/test_phone/extension_cord/extension_cord_005.jpg,extension_cord,violin,0.775,look-alike
+data/test_phone/extension_cord/extension_cord_007.jpg,extension_cord,fork,0.541,look-alike
+data/test_phone/extension_cord/extension_cord_016.jpg,extension_cord,headphones,0.612,look-alike
+data/test_phone/extension_cord/extension_cord_023.jpg,extension_cord,headphones,0.723,look-alike
+data/test_phone/extension_cord/extension_cord_027.jpg,extension_cord,fork,0.576,look-alike
+data/test_phone/extension_cord/extension_cord_028.jpg,extension_cord,fork,0.407,look-alike
+data/test_phone/extension_cord/extension_cord_031.jpg,extension_cord,headphones,0.55,look-alike
+data/test_phone/extension_cord/extension_cord_032.jpg,extension_cord,headphones,0.515,look-alike
+data/test_phone/extension_cord/extension_cord_033.jpg,extension_cord,headphones,0.566,look-alike
+data/test_phone/extension_cord/extension_cord_034.jpg,extension_cord,headphones,0.574,look-alike
+data/test_phone/extension_cord/extension_cord_035.jpg,extension_cord,headphones,0.496,look-alike
+data/test_phone/extension_cord/extension_cord_036.jpg,extension_cord,headphones,0.899,look-alike
+data/test_phone/extension_cord/extension_cord_037.jpg,extension_cord,headphones,0.67,look-alike
+data/test_phone/headphones/headphones_001.jpg,headphones,spoon,0.49,unclear
+data/test_phone/headphones/headphones_002.jpg,headphones,extension_cord,0.272,unclear
+data/test_phone/spoon/spoon_016.jpg,spoon,headphones,0.418,hand in photo
+data/test_phone/fork/fork_001.jpg,fork,spoon,0.871,look-alike
+data/test_phone/fork/fork_002.jpg,fork,spoon,0.567,look-alike
+data/test_phone/fork/fork_003.jpg,fork,spoon,0.387,look-alike
+data/test_phone/fork/fork_006.jpg,fork,spoon,0.946,look-alike
+data/test_phone/fork/fork_008.jpg,fork,spoon,0.946,look-alike
+data/test_phone/fork/fork_009.jpg,fork,spoon,0.944,angle
+data/test_phone/fork/fork_010.jpg,fork,spoon,0.947,angle
+data/test_phone/fork/fork_012.jpg,fork,spoon,0.577,hand in photo
+data/test_phone/fork/fork_013.jpg,fork,spoon,0.454,hand in photo
+data/test_phone/fork/fork_015.jpg,fork,spoon,0.967,angle
+data/test_phone/fork/fork_016.jpg,fork,spoon,0.861,angle
+data/test_phone/fork/fork_017.jpg,fork,spoon,0.647,dim light
+data/test_phone/fork/fork_018.jpg,fork,spoon,0.838,angle
+data/test_phone/fork/fork_019.jpg,fork,spoon,0.96,hand in photo
+data/test_phone/fork/fork_020.jpg,fork,spoon,0.905,hand in photo
+data/test_phone/fork/fork_026.jpg,fork,spoon,0.84,angle
+data/test_phone/fork/fork_029.jpg,fork,spoon,0.932,angle
+data/test_phone/fork/fork_030.jpg,fork,spoon,0.795,angle
