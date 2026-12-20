@@ -77,6 +77,9 @@ photos, and can it tell when it is unsure?
   1024 px, and keeps only the camera make, model and capture time in the EXIF data. GPS location is removed for
   privacy. The originals with full metadata stay on my phone and laptop for the defense.
 - `data/test_manifest.csv` records the SHA-256 of every test file and of its original.
+- The test set was pushed before any training. Later I rewrote the git history to remove my name from old commits;
+  that changed every commit hash but not the files. The test folder has the same tree hash, d4640fe, before and
+  after (`git rev-parse --short HEAD:data/test_phone`, printed in step 2).
 - All 273 photos were taken on 2026-12-20 with an iPhone 15. Each class is one object I own (one ukulele, one
   violin, one kettle, and so on), photographed in four settings: a light herringbone wood floor in daylight, a
   brown wood table in daylight (some photos with the object in my hand), a dark wood table in dim light, and a
@@ -101,7 +104,8 @@ photos, and can it tell when it is unsure?
 
 - Privacy: the chrome kettle reflects me holding the phone. In 22 kettle photos that area is blurred
   (Gaussian blur, radius 15 px); the boxes are listed in `data/blur_boxes.csv` and marked in the manifest column
-  `blurred`. No other photo shows a face, a document or a readable screen.
+  `blurred`. In spoon_023 and spoon_024 the spoon shows a tiny, distorted reflection of me holding the phone, not
+  recognizable. No other photo shows a person, a document or a readable screen.
 - Limitation: one object per class means the phone test measures a change of camera, light and background, not a
   change of object design. The bootstrap resamples photos, so its CI does not cover other ukuleles or kettles.
 - The test set is committed before any model is trained and is never changed afterwards.
@@ -161,14 +165,16 @@ evaluation (commit 228005b), made after I had seen the first results; see the ex
   ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
 - Selective prediction (ResNet-18 seed 0): threshold 0.7487, chosen on validation as the lowest confidence where
   the kept validation images are at least 95% right (0.9514 at coverage 0.6919). On phone photos: coverage 0.685,
-  accuracy on kept photos 0.8824 (95% CI [0.8342, 0.9267]), against 0.7875 on all photos.
+  accuracy on kept photos 0.8824 (95% CI [0.8342, 0.9267]), against 0.7875 on all photos. The validation numbers are
+  a bit optimistic, because the same validation images chose the best epoch and the threshold.
 - Failure gallery: `results/figures/failures.png`; all 58 phone errors of ResNet-18 seed 0 with a cause are in
   `results/failure_causes.csv` (angle 21, look-alike 20, privacy blur 5, hand in photo 5, unclear 4, dim light 3).
 - Spoon bias: 31 of the 58 errors are a wrong spoon answer (62 spoon answers for 32 real spoons on phone photos,
   44 for 44 on validation).
 
-Hypotheses: (1) holds; (2) is wrong for ResNet-18, which did not drop; it holds for the scratch CNN; (3) is half right,
-after scaling phone ECE stays above validation ECE in 6 of 6 runs, but scaling did not lower ECE in every run; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
+Hypotheses: (1) holds; (2) is wrong for ResNet-18, which shows no measurable drop (the CI still allows up to about
+0.05); it holds for the scratch CNN; (3) is half right, after scaling phone ECE stays above validation ECE in 6 of 6
+runs, but scaling did not lower ECE in every run and ResNet-18 is not overconfident on phone photos in every run; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
 mug -> spoon (11) and extension_cord -> headphones (10) were not expected.
 
 Limitations: the phone set has one object per class, so its photos are not independent and the CIs above are too
@@ -176,9 +182,9 @@ narrow for "any phone photo of these classes". The baseline's phone numbers come
 
 ## Experiment log
 
-`results/experiment_log.csv` has one row per training run with the command that started it. The runs were
-started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`; the
-separate scripts were later merged into the notebook and are still in the git history (get them back with
+`results/experiment_log.csv` has one row per training run with the command that started it. The first 6 runs
+were started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`;
+the 3 scratch_100 runs were started from that function in the notebook. The separate scripts were later merged into the notebook and are still in the git history (get them back with
 `git checkout 23b57df -- scripts`). Per-epoch
 output is in `results/train_logs/`. All 9 runs finished. The first 6 (scratch with 30 epochs, and ResNet-18) were
 trained 3 at a time on one M4 GPU, so their minutes are longer than one run alone; the 3 scratch_100 runs were
@@ -207,7 +213,8 @@ The demo (step 10 of `project.ipynb`) downloads `resnet18_s0.pt` from there if i
 - `report/REPORT.pdf`: the 2-page report.
 - `report/slides.pptx` (same slides as `report/slides.pdf`): the 5 slides for the defense.
 
-Every number and figure in them comes from `project.ipynb` and the files in `results/`.
+Every number in them comes from `project.ipynb` and the files in `results/`. The figures are from `results/figures/`,
+except the two made by `report/make_figures.py` from the repository files (`python report/make_figures.py`).
 
 ## How to run
 
@@ -220,14 +227,15 @@ pip install -r requirements.txt
 jupyter nbconvert --to notebook --execute --inplace project.ipynb
 ```
 
-All the code is in `project.ipynb`, in the order it was run, with short explanations: download, test set
+All the analysis code is in `project.ipynb` (the web app is `app.py`), in the order it was run, with short explanations: download, test set
 preparation, CLIP filter, split, models, training, the test evaluation, analysis, failure gallery and demo.
 Each slow step first loads its saved result from the repository and only does the work if the file is missing, so
 the notebook runs in under a minute, prints exactly the numbers of the report and does not evaluate the test set
 again. To redo a step from scratch, delete its saved file (for example a run's row in
 `results/experiment_log.csv` to train it again).
 
-Inference demo on a new photo (JPG, PNG or iPhone HEIC): after running the notebook, step 10 is
+Inference demo on a new photo (JPG, PNG, or iPhone HEIC on macOS only, because it uses the `sips` tool): after
+running the notebook, step 10 is
 
 ```python
 predict_photo("demo/new_photo.jpg")          # a phone photo that is not in the test set
