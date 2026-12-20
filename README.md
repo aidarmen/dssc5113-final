@@ -51,12 +51,20 @@ photos, and can it tell when it is unsure?
 ### Training and validation: public web images
 
 - Source: Wikimedia Commons, downloaded through the official API by `scripts/collect_web.py` at a polite rate
-  (one request per second, identifying User-Agent). Every file is listed in `data/web_sources.csv` with its page
-  URL, author and licence (all Commons files are under free licences such as CC BY, CC BY-SA or public domain).
+  (one request per second, with the repository link as contact in the User-Agent, as the Wikimedia policy asks).
+  Every file is listed in `data/web_sources.csv` with its page URL, author and licence (all Commons files are
+  under free licences such as CC BY, CC BY-SA or public domain).
 - Only the Commons categories listed in `scripts/collect_web.py` are used. Categories about people, art, diagrams,
   sounds and look-alike objects are left out on purpose.
 - At most 300 images per class. Exact duplicates are removed by SHA-1.
-- Images that break the labeling rules are removed by hand and listed in `data/web_removed.csv` with the reason.
+- Commons categories are noisy (sheet music, shop walls, concerts, diagrams, close-ups of parts, look-alike
+  instruments). `scripts/clean_web.py` uses CLIP ViT-B/32 zero-shot as a filter: each image is compared with the
+  8 class prompts and 20 reject prompts taken from the labeling rules (person, sheet music, diagram, drawing, shop
+  wall, close-up, guitar, cello, teapot, earbuds, ...). An image is removed when another prompt beats its own
+  class prompt by more than 0.02 in cosine similarity. I picked 0.02 by looking at the removed ukulele and violin
+  images: with 0, most violins were thrown out as "cello". Every removed file is in `data/web_removed.csv` with
+  the winning prompt as the reason. The filter is not perfect: some good images are lost and some noisy ones stay,
+  so the training labels are noisier than the test labels.
 
 ### Test: my own phone photos
 
@@ -101,6 +109,21 @@ photos, and can it tell when it is unsure?
   user on the same day often show the same object, so the split keeps each (uploader, day) group in one split.
 - Near-duplicates are found with a perceptual hash; any near-duplicate pair is kept in the same split.
 - The test set is only my own photos, so no image can be shared with train or validation.
+- Result of `scripts/split_web.py`: 58 near-duplicate pairs (dHash distance up to 6 bits) joined into groups;
+  1,345 train and 357 validation images. The split is stratified by class but whole groups move together, so
+  the class shares differ a little (ukulele has one large group, which puts 69 of its 249 images in validation).
+
+| Class | Downloaded | Removed by filter | Train | Val | Phone test |
+|---|---|---|---|---|---|
+| ukulele | 300 | 51 | 180 | 69 | 32 |
+| violin | 300 | 93 | 166 | 41 | 34 |
+| kettle | 235 | 48 | 150 | 37 | 33 |
+| mug | 300 | 45 | 204 | 51 | 34 |
+| extension_cord | 217 | 33 | 148 | 36 | 37 |
+| headphones | 300 | 66 | 188 | 46 | 40 |
+| spoon | 300 | 79 | 177 | 44 | 32 |
+| fork | 300 | 135 | 132 | 33 | 31 |
+| total | 2,252 | 550 | 1,345 | 357 | 273 |
 - All model, threshold and temperature choices are made on validation data. The test set is evaluated once,
   at the end.
 
@@ -117,3 +140,29 @@ photos, and can it tell when it is unsure?
 | Calibration | reliability diagram and ECE before and after temperature scaling fitted on validation |
 | Selective prediction | coverage against accuracy, threshold chosen on validation |
 | Failure gallery | at least 12 phone errors grouped by cause |
+
+## How to run
+
+Tested with Python 3.13.5 on an Apple M4 MacBook (PyTorch MPS backend); it also runs on CPU or CUDA.
+
+```sh
+pip install -r requirements.txt
+```
+
+Inference demo on any photo (JPG, PNG or iPhone HEIC). The weights are downloaded from the GitHub release on the
+first run. The second argument is optional and overrides the abstain threshold chosen on validation data:
+
+```sh
+python scripts/predict.py data/test_phone/mug/mug_001.jpg
+python scripts/predict.py my_photo.HEIC 0.8
+```
+
+The same demo is the single cell in `demo.ipynb`.
+
+Reproduce every number in the report from the saved predictions, without retraining:
+
+```sh
+python scripts/analysis.py
+```
+
+Rerun everything from scratch, from download to analysis: `sh run_all.sh`.

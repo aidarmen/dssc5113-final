@@ -61,7 +61,7 @@ def fit_temperature(logits, y):
         return loss
 
     opt.step(closure)
-    return float(log_t.exp())
+    return log_t.exp().item()
 
 
 def ece(probs, y, bins=15):
@@ -113,8 +113,8 @@ def main():
         for s in SEEDS:
             v.append(macro_f1(val[m, s][0], val[m, s][1].argmax(1)))
             t.append(macro_f1(test[m, s][0], test[m, s][1].argmax(1)))
-        print(m, "val macro-F1 per seed:", [round(x, 4) for x in v])
-        print(m, "phone macro-F1 per seed:", [round(x, 4) for x in t])
+        print(m, "val macro-F1 per seed:", [round(float(x), 4) for x in v])
+        print(m, "phone macro-F1 per seed:", [round(float(x), 4) for x in t])
         print(m, "val macro-F1 mean:", round(np.mean(v), 4), "SD:", round(np.std(v, ddof=1), 4))
         print(m, "phone macro-F1 mean:", round(np.mean(t), 4), "SD:", round(np.std(t, ddof=1), 4))
 
@@ -140,7 +140,7 @@ def main():
         idx = rng.integers(0, len(y_test), len(y_test))
         diffs.append(seed_mean(pred_test, y_test, "resnet18", idx) - seed_mean(pred_test, y_test, "scratch", idx))
     print("phone macro-F1 resnet18 minus scratch:", round(gap, 4))
-    print("95% CI:", [round(x, 4) for x in np.percentile(diffs, [2.5, 97.5])])
+    print("95% CI:", [round(float(x), 4) for x in np.percentile(diffs, [2.5, 97.5])])
 
     # 3. domain drop with independent resampling of the validation and phone sets
     for m in MODELS:
@@ -151,7 +151,7 @@ def main():
             ti = rng.integers(0, len(y_test), len(y_test))
             drops.append(seed_mean(pred_val, y_val, m, vi) - seed_mean(pred_test, y_test, m, ti))
         print(m, "domain drop (val minus phone macro-F1):", round(drop, 4))
-        print(m, "domain drop 95% CI:", [round(x, 4) for x in np.percentile(drops, [2.5, 97.5])])
+        print(m, "domain drop 95% CI:", [round(float(x), 4) for x in np.percentile(drops, [2.5, 97.5])])
 
     # 4. calibration: temperature fitted on validation only
     temps = {}

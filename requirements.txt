@@ -5,3 +5,4 @@ numpy==2.5.3
 pillow==12.1.0
 scikit-learn==1.8.0
 matplotlib==3.10.8
+transformers==5.23.0

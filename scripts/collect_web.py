@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = {"User-Agent": "DSSC5113-course-project/0.1 (student image-classification project; python-urllib)"}
+UA = {"User-Agent": "DSSC5113-course-project/0.1 (https://github.com/aidarmen/dssc5113-final) python-urllib/3.13"}
 OUT = "data/web"
 CAP = 300          # at most this many files per class, to limit class imbalance
 THUMB = 500        # 500 px wide thumbnail; Commons only serves its standard widths
@@ -90,13 +90,14 @@ def info(titles):
 def download(url, path):
     for attempt in range(5):
         try:
-            time.sleep(0.5)
+            time.sleep(1.0)
             data = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
             with open(path, "wb") as f:
                 f.write(data)
             return True
         except urllib.error.HTTPError as e:
             if e.code in (429, 503):
+                print("refused with", e.code, "- waiting", flush=True)
                 time.sleep(30 * (attempt + 1))
                 continue
             return False
