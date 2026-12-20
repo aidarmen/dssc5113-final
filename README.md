@@ -161,13 +161,14 @@ evaluation (commit 228005b), made after I had seen the first results; see the ex
   ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
 - Selective prediction (ResNet-18 seed 0): threshold 0.7487, chosen on validation as the lowest confidence where
   the kept validation images are at least 95% right (0.9514 at coverage 0.6919). On phone photos: coverage 0.685,
-  accuracy on kept photos 0.8824, against 0.7875 on all photos.
+  accuracy on kept photos 0.8824 (95% CI [0.8342, 0.9267]), against 0.7875 on all photos.
 - Failure gallery: `results/figures/failures.png`; all 58 phone errors of ResNet-18 seed 0 with a cause are in
   `results/failure_causes.csv` (angle 21, look-alike 20, privacy blur 5, hand in photo 5, unclear 4, dim light 3).
+- Spoon bias: 31 of the 58 errors are a wrong spoon answer (62 spoon answers for 32 real spoons on phone photos,
+  44 for 44 on validation).
 
-Hypotheses: (1) holds; (2) is wrong for ResNet-18, which did not drop; it holds for the scratch CNN; (3) is mixed,
-temperature scaling did not lower ECE in every run, and the validation threshold gives 0.8824 instead of 0.95 on
-phone photos; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
+Hypotheses: (1) holds; (2) is wrong for ResNet-18, which did not drop; it holds for the scratch CNN; (3) is half right,
+after scaling phone ECE stays above validation ECE in 6 of 6 runs, but scaling did not lower ECE in every run; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
 mug -> spoon (11) and extension_cord -> headphones (10) were not expected.
 
 Limitations: the phone set has one object per class, so its photos are not independent and the CIs above are too
@@ -177,7 +178,8 @@ narrow for "any phone photo of these classes". The baseline's phone numbers come
 
 `results/experiment_log.csv` has one row per training run with the command that started it. The runs were
 started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`; the
-separate scripts were later merged into the notebook and are still in the git history (commit 23b57df). Per-epoch
+separate scripts were later merged into the notebook and are still in the git history (get them back with
+`git checkout 23b57df -- scripts`). Per-epoch
 output is in `results/train_logs/`. All 9 runs finished. The first 6 (scratch with 30 epochs, and ResNet-18) were
 trained 3 at a time on one M4 GPU, so their minutes are longer than one run alone; the 3 scratch_100 runs were
 trained one after another. Failed attempts:
@@ -209,7 +211,9 @@ Every number and figure in them comes from `project.ipynb` and the files in `res
 
 ## How to run
 
-Tested with Python 3.13.5 on an Apple M4 MacBook (PyTorch MPS backend); it also runs on CPU or CUDA.
+Tested with Python 3.13.5 on an Apple M4 MacBook (PyTorch MPS backend); it also runs on CPU or CUDA. Training on
+the Mac GPU is not fully deterministic, so a retrain gives slightly different numbers; the saved predictions give
+exactly the reported ones.
 
 ```sh
 pip install -r requirements.txt
