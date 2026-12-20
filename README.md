@@ -206,8 +206,11 @@ python scripts/predict.py my_photo.HEIC 0.8
 
 The same demo is the single cell in `demo.ipynb`.
 
-`project.ipynb` walks through the whole project in simple words (data, models, results, failures) and runs only
-from saved files, in about a minute. The report and slides are in `report/` (`sh report/make_pdf.sh`,
+`project.ipynb` holds all the code of the project in one notebook, in the order it was run, with short
+explanations: download, test set preparation, CLIP filter, split, models, training, the one test evaluation,
+analysis, failure gallery and demo. Each slow step first loads its saved result from the repository and only does
+the work if the file is missing, so the notebook runs in under a minute, prints exactly the numbers of the report
+and never evaluates the test set a second time. The same code is also in `scripts/` as separate files. The report and slides are in `report/` (`sh report/make_pdf.sh`,
 `python report/make_figures.py`, `python report/make_slides.py`).
 
 Reproduce every number in the report from the saved predictions, without retraining:
