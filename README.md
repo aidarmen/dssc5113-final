@@ -148,7 +148,7 @@ photos, and can it tell when it is unsure?
 
 All numbers are printed in steps 8 and 9 of `project.ipynb`; the analysis lines are also saved in
 `results/analysis_output.txt`. The phone test set was evaluated once (step 7), after all training and after the
-training results were committed (commit 1edcc30).
+training results were committed (commit 23b57df).
 
 | Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] |
 |---|---|---|---|
@@ -176,7 +176,7 @@ narrow for "any phone photo of these classes".
 
 `results/experiment_log.csv` has one row per training run with the command that started it. The runs were
 started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`; the
-separate scripts were later merged into the notebook and are still in the git history (commit 1edcc30). Per-epoch
+separate scripts were later merged into the notebook and are still in the git history (commit 23b57df). Per-epoch
 output is in `results/train_logs/`. All 6 runs finished. The 3 runs of each model were trained at the same time on one M4 GPU,
 so the minutes in the log are longer than one run alone. Attempts that failed before training:
 
