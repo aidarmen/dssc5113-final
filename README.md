@@ -50,15 +50,15 @@ photos, and can it tell when it is unsure?
 
 ### Training and validation: public web images
 
-- Source: Wikimedia Commons, downloaded through the official API by `scripts/collect_web.py` at a polite rate
+- Source: Wikimedia Commons, downloaded through the official API (project.ipynb, step 1) at a polite rate
   (one request per second, with the repository link as contact in the User-Agent, as the Wikimedia policy asks).
   Every file is listed in `data/web_sources.csv` with its page URL, author and licence (all Commons files are
   under free licences such as CC BY, CC BY-SA or public domain).
-- Only the Commons categories listed in `scripts/collect_web.py` are used. Categories about people, art, diagrams,
+- Only the Commons categories listed in step 1 of `project.ipynb` are used. Categories about people, art, diagrams,
   sounds and look-alike objects are left out on purpose.
 - At most 300 images per class. Exact duplicates are removed by SHA-1.
 - Commons categories are noisy (sheet music, shop walls, concerts, diagrams, close-ups of parts, look-alike
-  instruments). `scripts/clean_web.py` uses CLIP ViT-B/32 zero-shot as a filter: each image is compared with the
+  instruments). Step 3 of `project.ipynb` uses CLIP ViT-B/32 zero-shot as a filter: each image is compared with the
   8 class prompts and 20 reject prompts taken from the labeling rules (person, sheet music, diagram, drawing, shop
   wall, close-up, guitar, cello, teapot, earbuds, ...). An image is removed when another prompt beats its own
   class prompt by more than 0.02 in cosine similarity. I picked 0.02 by looking at the removed ukulele and violin
@@ -70,7 +70,7 @@ photos, and can it tell when it is unsure?
 
 - Every test photo was taken by me with my phone for this project, in different light, angles, backgrounds and
   distances. The test set never contains web images or synthetic images.
-- `scripts/prepare_test_set.py` converts the originals to JPEG, rotates them upright, resizes them to at most
+- Step 2 of `project.ipynb` converts the originals to JPEG, rotates them upright, resizes them to at most
   1024 px, and keeps only the camera make, model and capture time in the EXIF data. GPS location is removed for
   privacy. The originals with full metadata stay on my phone and laptop for the defense.
 - `data/test_manifest.csv` records the SHA-256 of every test file and of its original.
@@ -81,7 +81,7 @@ photos, and can it tell when it is unsure?
   eye level.
 - I took 458 photos. In each class the first series was top-down on the floor where only the rotation changes, so
   those are near-copies. I kept 4 to 8 evenly spaced shots from each such series and left the other 185 out of the
-  test set before any training. Then `prepare_test_set.py` drops any pair whose perceptual hash differs by 2 bits
+  test set before any training. Then step 2 drops any pair whose perceptual hash differs by 2 bits
   or less.
 
 | Class | Photos |
@@ -109,7 +109,7 @@ photos, and can it tell when it is unsure?
   user on the same day often show the same object, so the split keeps each (uploader, day) group in one split.
 - Near-duplicates are found with a perceptual hash; any near-duplicate pair is kept in the same split.
 - The test set is only my own photos, so no image can be shared with train or validation.
-- Result of `scripts/split_web.py`: 58 near-duplicate pairs (dHash distance up to 6 bits) joined into groups;
+- Result of the split (step 4 of `project.ipynb`): 58 near-duplicate pairs (dHash distance up to 6 bits) joined into groups;
   1,345 train and 357 validation images. The split is stratified by class but whole groups move together, so
   the class shares differ a little (ukulele has one large group, which puts 69 of its 249 images in validation).
 
@@ -143,9 +143,9 @@ photos, and can it tell when it is unsure?
 
 ## Results
 
-All numbers are printed by `python scripts/analysis.py` (saved in `results/analysis_output.txt`) and
-`python scripts/failures.py`. The phone test set was evaluated once, by `scripts/evaluate_test.py`, after all
-training and after the training results were committed (commit 1edcc30).
+All numbers are printed in steps 8 and 9 of `project.ipynb`; the analysis lines are also saved in
+`results/analysis_output.txt`. The phone test set was evaluated once (step 7), after all training and after the
+training results were committed (commit 1edcc30).
 
 | Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] |
 |---|---|---|---|
@@ -171,22 +171,24 @@ narrow for "any phone photo of these classes".
 
 ## Experiment log
 
-`results/experiment_log.csv` has one row per training run with its exact command; per-epoch output is in
-`results/train_logs/`. All 6 runs finished. The 3 runs of each model were trained at the same time on one M4 GPU,
+`results/experiment_log.csv` has one row per training run with the command that started it. The runs were
+started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`; the
+separate scripts were later merged into the notebook and are still in the git history (commit 1edcc30). Per-epoch
+output is in `results/train_logs/`. All 6 runs finished. The 3 runs of each model were trained at the same time on one M4 GPU,
 so the minutes in the log are longer than one run alone. Attempts that failed before training:
 
 - The Commons search API returned 429 and "too busy"; I switched to listing categories.
 - 400 px thumbnails were refused with HTTP 400 (Commons serves only standard widths); I switched to 500 px.
 - A generic User-Agent was throttled; with the project URL as contact the download ran at about 1 image per second.
 - The CLIP filter without a margin removed 178 of 300 violins, mostly real violins called "cello"; with the 0.02
-  margin it removed 93 (set MARGIN = 0 in `scripts/clean_web.py` to see the first result).
+  margin it removed 93 (to see the first result, set MARGIN = 0 in step 3 and delete `data/web_removed.csv`).
 - The scratch CNN was planned for 40 epochs; I cut it to 30 before any training to fit the time budget. Its best
   epochs were 26, 29 and 30, so it was still improving and may be undertrained.
 
 ## Trained weights
 
 GitHub release v1.0: https://github.com/aidarmen/dssc5113-final/releases/tag/v1.0 (all 6 runs).
-`scripts/predict.py` downloads `resnet18_s0.pt` from there on the first run.
+The demo (step 10 of `project.ipynb`) downloads `resnet18_s0.pt` from there if it is not on disk.
 
 ## How to run
 
@@ -194,29 +196,22 @@ Tested with Python 3.13.5 on an Apple M4 MacBook (PyTorch MPS backend); it also 
 
 ```sh
 pip install -r requirements.txt
+jupyter nbconvert --to notebook --execute --inplace project.ipynb
 ```
 
-Inference demo on any photo (JPG, PNG or iPhone HEIC). The weights are downloaded from the GitHub release on the
-first run. The second argument is optional and overrides the abstain threshold chosen on validation data:
+All the code is in `project.ipynb`, in the order it was run, with short explanations: download, test set
+preparation, CLIP filter, split, models, training, the one test evaluation, analysis, failure gallery and demo.
+Each slow step first loads its saved result from the repository and only does the work if the file is missing, so
+the notebook runs in under a minute, prints exactly the numbers of the report and never evaluates the test set a
+second time. To redo a step from scratch, delete its saved file (for example a run's row in
+`results/experiment_log.csv` to train it again).
 
-```sh
-python scripts/predict.py data/test_phone/mug/mug_001.jpg
-python scripts/predict.py my_photo.HEIC 0.8
+Inference demo on a new photo (JPG, PNG or iPhone HEIC): after running the notebook, the last cell is
+
+```python
+predict_photo("demo/new_photo.jpg")          # a phone photo that is not in the test set
+predict_photo("my_photo.HEIC", 0.9)          # optional second number: another abstain threshold
 ```
 
-The same demo is the single cell in `demo.ipynb`.
-
-`project.ipynb` holds all the code of the project in one notebook, in the order it was run, with short
-explanations: download, test set preparation, CLIP filter, split, models, training, the one test evaluation,
-analysis, failure gallery and demo. Each slow step first loads its saved result from the repository and only does
-the work if the file is missing, so the notebook runs in under a minute, prints exactly the numbers of the report
-and never evaluates the test set a second time. The same code is also in `scripts/` as separate files. The report and slides are in `report/` (`sh report/make_pdf.sh`,
-`python report/make_figures.py`, `python report/make_slides.py`).
-
-Reproduce every number in the report from the saved predictions, without retraining:
-
-```sh
-python scripts/analysis.py
-```
-
-Rerun everything from scratch, from download to analysis: `sh run_all.sh`.
+It prints the top 3 classes and the answer, or "unsure" when the calibrated confidence is below the threshold
+chosen on validation.

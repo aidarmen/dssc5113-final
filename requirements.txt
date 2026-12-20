@@ -6,3 +6,5 @@ pillow==12.1.0
 scikit-learn==1.8.0
 matplotlib==3.10.8
 transformers==5.23.0
+ipykernel==7.1.0
+nbconvert==7.16.6
