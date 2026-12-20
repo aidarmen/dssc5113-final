@@ -65,6 +65,9 @@ photos, and can it tell when it is unsure?
   images: with 0, most violins were thrown out as "cello". Every removed file is in `data/web_removed.csv` with
   the winning prompt as the reason. The filter is not perfect: some good images are lost and some noisy ones stay,
   so the training labels are noisier than the test labels.
+- Some Commons images show people (for example musicians holding an instrument). They are public, freely licensed
+  photos, used only for training and cited with author and licence in `data/web_sources.csv`; most of them were
+  removed from training by the filter ("a photo of a person").
 
 ### Test: my own phone photos
 
@@ -189,6 +192,13 @@ so the minutes in the log are longer than one run alone. Attempts that failed be
 
 GitHub release v1.0: https://github.com/aidarmen/dssc5113-final/releases/tag/v1.0 (all 6 runs).
 The demo (step 10 of `project.ipynb`) downloads `resnet18_s0.pt` from there if it is not on disk.
+
+## Report and slides
+
+- `report/REPORT.pdf`: the 2-page report.
+- `report/slides.pptx` (same slides as `report/slides.pdf`): the 5 slides for the defense.
+
+Every number and figure in them comes from `project.ipynb` and the files in `results/`.
 
 ## How to run
 
