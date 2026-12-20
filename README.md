@@ -128,7 +128,7 @@ photos, and can it tell when it is unsure?
 | fork | 300 | 135 | 132 | 33 | 31 |
 | total | 2,252 | 550 | 1,345 | 357 | 273 |
 - All model, threshold and temperature choices are made on validation data. The test set is evaluated once,
-  at the end.
+  at the end. One exception: the 100-epoch baseline was evaluated in a second evaluation (see Results).
 
 ## Planned experiments
 
@@ -146,18 +146,19 @@ photos, and can it tell when it is unsure?
 
 ## Results
 
-All numbers are printed in steps 8 and 9 of `project.ipynb`; the analysis lines are also saved in
-`results/analysis_output.txt`. The phone test set was evaluated once (step 7), after all training and after the
-training results were committed (commit 23b57df).
+All numbers are printed in steps 6 to 9 of `project.ipynb`. ResNet-18 was evaluated on the phone set once (step 7,
+commit d8c61d9), after all planned training was committed (commit 23b57df). The baseline below is the scratch CNN
+trained for 100 epochs. It was trained after that first evaluation, so its phone predictions come from a second
+evaluation (commit 228005b), made after I had seen the first results; see the experiment log.
 
 | Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] |
 |---|---|---|---|
-| Scratch CNN | 0.3879 (0.0073) | 0.1628 (0.044) | 0.225 [0.1676, 0.2834] |
+| Scratch CNN, 100 epochs | 0.5254 (0.0047) | 0.3193 (0.0281) | 0.2061 [0.1449, 0.2685] |
 | ResNet-18 fine-tuned | 0.8042 (0.0198) | 0.8048 (0.0211) | -0.0006 [-0.0528, 0.0514] |
 
-- Phone macro-F1, ResNet-18 minus scratch (paired bootstrap, 10,000 resamples): 0.6419, 95% CI [0.5898, 0.6945].
-- Temperature scaling (T fitted on validation, 1.016 to 1.267): ECE went down in some runs and up in others; see
-  `results/analysis_output.txt`. ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
+- Phone macro-F1, ResNet-18 minus scratch (paired bootstrap, 10,000 resamples): 0.4855, 95% CI [0.4339, 0.5376].
+- Temperature scaling (T fitted on validation, 1.046 to 1.304): ECE went down in some runs and up in others (step 8).
+  ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
 - Selective prediction (ResNet-18 seed 0): threshold 0.7487, chosen on validation as the lowest confidence where
   the kept validation images are at least 95% right (0.9514 at coverage 0.6919). On phone photos: coverage 0.685,
   accuracy on kept photos 0.8824, against 0.7875 on all photos.
@@ -169,33 +170,34 @@ temperature scaling did not lower ECE in every run, and the validation threshold
 phone photos; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
 mug -> spoon (11) and extension_cord -> headphones (10) were not expected.
 
-Limitation: the phone set has one object per class, so its photos are not independent and the CIs above are too
-narrow for "any phone photo of these classes".
+Limitations: the phone set has one object per class, so its photos are not independent and the CIs above are too
+narrow for "any phone photo of these classes". The baseline's phone numbers come from a second test evaluation.
 
 ## Experiment log
 
 `results/experiment_log.csv` has one row per training run with the command that started it. The runs were
 started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`; the
 separate scripts were later merged into the notebook and are still in the git history (commit 23b57df). Per-epoch
-output is in `results/train_logs/`. All 6 runs finished. The 3 runs of each model were trained at the same time on one M4 GPU,
-so the minutes in the log are longer than one run alone. Attempts that failed before training:
+output is in `results/train_logs/`. All 9 runs finished. The first 6 (scratch with 30 epochs, and ResNet-18) were
+trained 3 at a time on one M4 GPU, so their minutes are longer than one run alone; the 3 scratch_100 runs were
+trained one after another. Failed attempts:
 
 - The Commons search API returned 429 and "too busy"; I switched to listing categories.
 - 400 px thumbnails were refused with HTTP 400 (Commons serves only standard widths); I switched to 500 px.
 - A generic User-Agent was throttled; with the project URL as contact the download ran at about 1 image per second.
 - The CLIP filter without a margin removed 178 of 300 violins, mostly real violins called "cello"; with the 0.02
   margin it removed 93 (to see the first result, set MARGIN = 0 in step 3 and delete `data/web_removed.csv`).
-- The scratch CNN was planned for 40 epochs; I cut it to 30 before any training to fit the time budget. Its best
-  epochs were 26, 29 and 30, so it was still improving and may be undertrained.
-- After the test, I checked this on validation only (step 11 of `project.ipynb`, `configs/scratch_100.json`, runs
-  `scratch_100_s0` to `_s2` in the log): with 100 epochs the scratch CNN reaches validation macro-F1 0.5254
-  (SD 0.0047) against 0.3879 with 30 epochs, so the baseline was undertrained. It is still far below ResNet-18
-  (0.8042). These runs were never run on the phone photos, so no result above changes. Their weights are not in
-  the release.
+- The first baseline (`configs/scratch.json`, runs `scratch_s0` to `scratch_s2`) was planned for 40 epochs and cut
+  to 30 before any training to fit the time budget. Its best epochs were 26, 29 and 30 and its validation score was
+  still rising, so it was undertrained. I noticed this after the first test evaluation, trained the baseline again
+  for 100 epochs with nothing else changed (`configs/scratch_100.json`), and use that version in every result. Its
+  phone predictions come from a second test evaluation, which breaks the rule of one test evaluation for the
+  baseline; that is why I state it here. The 30-epoch runs are not used in any result.
 
 ## Trained weights
 
-GitHub release v1.0: https://github.com/aidarmen/dssc5113-final/releases/tag/v1.0 (all 6 runs).
+GitHub release v1.0: https://github.com/aidarmen/dssc5113-final/releases/tag/v1.0 (ResNet-18 and the 100-epoch
+baseline, 3 seeds each, plus the 30-epoch first attempt), with SHA-256 checksums in the release notes.
 The demo (step 10 of `project.ipynb`) downloads `resnet18_s0.pt` from there if it is not on disk.
 
 ## Report and slides
@@ -215,11 +217,10 @@ jupyter nbconvert --to notebook --execute --inplace project.ipynb
 ```
 
 All the code is in `project.ipynb`, in the order it was run, with short explanations: download, test set
-preparation, CLIP filter, split, models, training, the one test evaluation, analysis, failure gallery and demo,
-and (step 11, after the test) the scratch CNN trained for 100 epochs, checked on validation only.
+preparation, CLIP filter, split, models, training, the test evaluation, analysis, failure gallery and demo.
 Each slow step first loads its saved result from the repository and only does the work if the file is missing, so
-the notebook runs in under a minute, prints exactly the numbers of the report and never evaluates the test set a
-second time. To redo a step from scratch, delete its saved file (for example a run's row in
+the notebook runs in under a minute, prints exactly the numbers of the report and does not evaluate the test set
+again. To redo a step from scratch, delete its saved file (for example a run's row in
 `results/experiment_log.csv` to train it again).
 
 Inference demo on a new photo (JPG, PNG or iPhone HEIC): after running the notebook, step 10 is
