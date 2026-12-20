@@ -1,0 +1,119 @@
+# DSSC5113 final project, Option A: can you trust your model outside the lab?
+
+## Research question
+
+How much macro-F1 does an 8-class classifier of everyday objects trained on web images lose on my own phone
+photos, and can it tell when it is unsure?
+
+## Hypothesis (written before any training)
+
+1. A fine-tuned ImageNet-pretrained ResNet-18 will reach a clearly higher phone-photo macro-F1 than a small CNN
+   trained from scratch on the same web images (I expect a gap of at least 0.20).
+2. Both models will lose macro-F1 when moving from the web validation split to my phone photos. I expect a drop of
+   about 0.05 to 0.15 for the fine-tuned model and a larger drop for the from-scratch model.
+3. Temperature scaling fitted on validation data will lower the ECE on validation, but the phone photos will stay
+   worse calibrated (overconfident), because the temperature is fitted on a different distribution.
+4. The most common phone errors will be the look-alike pairs spoon/fork and kettle/mug, and photos in dim light.
+
+## Classes
+
+| Label | What counts |
+|---|---|
+| `ukulele` | any ukulele (soprano, concert, tenor, baritone) |
+| `violin` | violin or viola (they cannot be told apart from a photo), with or without bow |
+| `kettle` | electric or stovetop kettle for boiling water |
+| `mug` | a drinking cup with a handle, any size or material |
+| `extension_cord` | a power strip with sockets and a cable, or an extension cable on a reel |
+| `headphones` | over-ear or on-ear headphones or a headset with a headband |
+| `spoon` | an eating spoon (teaspoon, tablespoon, dessert spoon) |
+| `fork` | an eating fork (table fork, dessert fork) |
+
+## Labeling rules
+
+- One image gets exactly one label: the class of the main object, the one that is largest and in focus.
+- An image is labeled only if a person can name the class from the image alone, without context.
+- Ambiguous cases:
+  - two objects of different classes at a similar size (for example a fork and a spoon side by side): excluded;
+  - a spoon standing in a mug: labeled `mug` if the mug is the main object, otherwise excluded;
+  - teapot, samovar, coffee pot: not a kettle, excluded;
+  - cup without a handle, glass, bowl: not a mug, excluded;
+  - phone charger or a single plug without sockets: not an extension cord, excluded;
+  - in-ear earbuds: not headphones, excluded;
+  - ladle, serving spoon, spatula: not a spoon, excluded;
+  - serving fork, pitchfork, carving fork: not a fork, excluded;
+  - guitar, banjo-ukulele, guitalele: not a ukulele, excluded;
+  - cello, double bass: not a violin, excluded;
+  - drawings, diagrams, icons, adverts and photos where a person is the main subject: excluded.
+- Labeled examples are listed in `data/label_examples.md`.
+
+## Data
+
+### Training and validation: public web images
+
+- Source: Wikimedia Commons, downloaded through the official API by `scripts/collect_web.py` at a polite rate
+  (one request per second, identifying User-Agent). Every file is listed in `data/web_sources.csv` with its page
+  URL, author and licence (all Commons files are under free licences such as CC BY, CC BY-SA or public domain).
+- Only the Commons categories listed in `scripts/collect_web.py` are used. Categories about people, art, diagrams,
+  sounds and look-alike objects are left out on purpose.
+- At most 300 images per class. Exact duplicates are removed by SHA-1.
+- Images that break the labeling rules are removed by hand and listed in `data/web_removed.csv` with the reason.
+
+### Test: my own phone photos
+
+- Every test photo was taken by me with my phone for this project, in different light, angles, backgrounds and
+  distances. The test set never contains web images or synthetic images.
+- `scripts/prepare_test_set.py` converts the originals to JPEG, rotates them upright, resizes them to at most
+  1024 px, and keeps only the camera make, model and capture time in the EXIF data. GPS location is removed for
+  privacy. The originals with full metadata stay on my phone and laptop for the defense.
+- `data/test_manifest.csv` records the SHA-256 of every test file and of its original.
+- All 273 photos were taken on 2026-12-20 with an iPhone 15. Each class is one object I own (one ukulele, one
+  violin, one kettle, and so on), photographed in four settings: a light herringbone wood floor in daylight, a
+  brown wood table in daylight (some photos with the object in my hand), a dark wood table in dim light, and a
+  white marble kitchen table under ceiling lamps with other kitchen items behind. Angles vary from top-down to
+  eye level.
+- I took 458 photos. In each class the first series was top-down on the floor where only the rotation changes, so
+  those are near-copies. I kept 4 to 8 evenly spaced shots from each such series and left the other 185 out of the
+  test set before any training. Then `prepare_test_set.py` drops any pair whose perceptual hash differs by 2 bits
+  or less.
+
+| Class | Photos |
+|---|---|
+| ukulele | 32 |
+| violin | 34 |
+| kettle | 33 |
+| mug | 34 |
+| extension_cord | 37 |
+| headphones | 40 |
+| spoon | 32 |
+| fork | 31 |
+| total | 273 |
+
+- Privacy: the chrome kettle reflects me holding the phone. In 22 kettle photos that area is blurred
+  (Gaussian blur, radius 15 px); the boxes are listed in `data/blur_boxes.csv` and marked in the manifest column
+  `blurred`. No other photo shows a face, a document or a readable screen.
+- Limitation: one object per class means the phone test measures a change of camera, light and background, not a
+  change of object design. The bootstrap resamples photos, so its CI does not cover other ukuleles or kettles.
+- The test set is committed before any model is trained and is never changed afterwards.
+
+## Splits and leakage
+
+- Web images are split 80/20 into train and validation, stratified by class. Images uploaded by the same Commons
+  user on the same day often show the same object, so the split keeps each (uploader, day) group in one split.
+- Near-duplicates are found with a perceptual hash; any near-duplicate pair is kept in the same split.
+- The test set is only my own photos, so no image can be shared with train or validation.
+- All model, threshold and temperature choices are made on validation data. The test set is evaluated once,
+  at the end.
+
+## Planned experiments
+
+| Step | What |
+|---|---|
+| Baseline | small CNN trained from scratch on the web train split |
+| Main model | ResNet-18 pretrained on ImageNet, fine-tuned on the same split |
+| Seeds | 3 seeds for each model |
+| Main metric | macro-F1 on the phone test set; mean and spread over seeds |
+| Main CI | paired bootstrap over the same phone photos for fine-tuned minus scratch |
+| Domain drop | validation macro-F1 minus phone macro-F1, one 95% CI with the two sets resampled independently |
+| Calibration | reliability diagram and ECE before and after temperature scaling fitted on validation |
+| Selective prediction | coverage against accuracy, threshold chosen on validation |
+| Failure gallery | at least 12 phone errors grouped by cause |

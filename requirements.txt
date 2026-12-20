@@ -1,0 +1,7 @@
+# Python 3.13.5, tested on Apple M4 (MPS) and CPU
+torch==2.13.0
+torchvision==0.28.0
+numpy==2.5.3
+pillow==12.1.0
+scikit-learn==1.8.0
+matplotlib==3.10.8
