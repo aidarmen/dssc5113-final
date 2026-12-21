@@ -20,7 +20,8 @@ class: floor in daylight, wood table, white kitchen table.
 - [IMG_7073](../data/test_phone/kettle/kettle_020.jpg): `kettle` in dim light on a dark table.
 - [IMG_7225](../data/test_phone/kettle/kettle_033.jpg): `kettle` with the reflection of me blurred; still clearly a kettle.
 - [IMG_6784](../data/test_phone/mug/mug_006.jpg): `mug` seen from the side with the handle hidden behind it; kept because it is
-  the same mug and a person who knows the object can tell.
+  the same mug and it has a handle. This breaks the "from the image alone" rule; the README lists it as the one
+  exception (written down after the evaluation; the label was not changed).
 
 ## Excluded (ambiguous under the rules in the README)
 

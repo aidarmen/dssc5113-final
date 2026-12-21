@@ -37,6 +37,9 @@ photos, and can it tell when it is unsure?
   - a spoon standing in a mug: labeled `mug` if the mug is the main object, otherwise excluded;
   - teapot, samovar, coffee pot: not a kettle, excluded;
   - cup without a handle, glass, bowl: not a mug, excluded;
+  - a mug whose handle is hidden only by the angle (it has one): labeled `mug`. This is the one place where I use
+    what I know about the object, not only the image (one test photo, mug_006; written down after the evaluation,
+    the label was not changed);
   - phone charger or a single plug without sockets: not an extension cord, excluded;
   - in-ear earbuds: not headphones, excluded;
   - ladle, serving spoon, spatula: not a spoon, excluded;
@@ -155,30 +158,56 @@ commit d8c61d9), after all planned training was committed (commit 23b57df). The 
 trained for 100 epochs. It was trained after that first evaluation, so its phone predictions come from a second
 evaluation (commit 228005b), made after I had seen the first results; see the experiment log.
 
-| Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] |
-|---|---|---|---|
-| Scratch CNN, 100 epochs | 0.5254 (0.0047) | 0.3193 (0.0281) | 0.2061 [0.1449, 0.2685] |
-| ResNet-18 fine-tuned | 0.8042 (0.0198) | 0.8048 (0.0211) | -0.0006 [-0.0528, 0.0514] |
+| Model | Val macro-F1, mean (SD) | Phone macro-F1, mean (SD) | Domain drop [95% CI] | Drop, session-level CI |
+|---|---|---|---|---|
+| Scratch CNN, 100 epochs | 0.5254 (0.0047) | 0.3193 (0.0281) | 0.2061 [0.1449, 0.2685] | [0.1251, 0.2967] |
+| ResNet-18 fine-tuned | 0.8042 (0.0198) | 0.8048 (0.0211) | -0.0006 [-0.0528, 0.0514] | [-0.0689, 0.079] |
 
 - Phone macro-F1, ResNet-18 minus scratch (paired bootstrap, 10,000 resamples): 0.4855, 95% CI [0.4339, 0.5376].
+- Session-level CIs: the phone photos come in 24 sessions (one class, no break over 10 minutes; 3 per class, and
+  one session can mix places and light). Drawing whole sessions instead of single photos gives the gap a CI of [0.3906, 0.575], still far from 0,
+  and the drops the wider CIs in the last column. These are more honest, because photos of one session are not
+  independent, but with 3 sessions per class they are still a lower bound on the uncertainty.
 - Temperature scaling (T fitted on validation, 1.046 to 1.304): ECE went down in some runs and up in others (step 8).
   ResNet-18 seed 0: validation ECE 0.0422 to 0.0375, phone ECE 0.0873 to 0.051.
 - Selective prediction (ResNet-18 seed 0): threshold 0.7487, chosen on validation as the lowest confidence where
   the kept validation images are at least 95% right (0.9514 at coverage 0.6919). On phone photos: coverage 0.685,
   accuracy on kept photos 0.8824 (95% CI [0.8342, 0.9267]), against 0.7875 on all photos. The validation numbers are
   a bit optimistic, because the same validation images chose the best epoch and the threshold.
+- The same rule for each ResNet-18 seed, with its own T and threshold: phone accuracy on kept photos 0.8824, 1.0 and
+  0.9172 (mean 0.9332, SD 0.0604). The 95% target is missed in 2 of 3 seeds; seed 1 reaches it only at coverage 0.348.
+- Calibration gap: after scaling, phone ECE is above validation ECE in 6 of 6 runs, but its bootstrap CI is fully
+  above 0 in only 1 of 6, so this is weak evidence.
+- Per class (phone F1, mean of 3 seeds): fork 0.637 and spoon 0.678 are the lowest for ResNet-18. The scratch CNN
+  calls 102 of 273 phone photos extension_cord (seed 0). Confusion matrices: `results/figures/confusion.png`.
 - Failure gallery: `results/figures/failures.png`; all 58 phone errors of ResNet-18 seed 0 with a cause are in
   `results/failure_causes.csv` (angle 21, look-alike 20, privacy blur 5, hand in photo 5, unclear 4, dim light 3).
 - Spoon bias: 31 of the 58 errors are a wrong spoon answer (62 spoon answers for 32 real spoons on phone photos,
-  44 for 44 on validation).
+  44 for 44 on validation). It depends on the seed: 62, 36 and 68 spoon answers for seeds 0, 1 and 2.
+- Learning-rate check for the scratch CNN (validation only, seed 0, after the test evaluation): best validation
+  macro-F1 0.5209 for lr 1e-3, 0.4914 for 3e-3 and 0.3945 for 1e-2. The default was the best of the three (seed 0 only;
+  lower rates were not tried). These runs were not evaluated on the phone photos.
 
-Hypotheses: (1) holds; (2) is wrong for ResNet-18, which shows no measurable drop (the CI still allows up to about
-0.05); it holds for the scratch CNN; (3) is half right, after scaling phone ECE stays above validation ECE in 6 of 6
-runs, but scaling did not lower ECE in every run and ResNet-18 is not overconfident on phone photos in every run; (4) partly: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
+Failure causes (one per error, the one that explains it best): dim light (the photo is dark); privacy blur (the error is
+on a kettle photo with my reflection blurred); hand in photo (my hand covers or holds the object); angle (the view
+hides the part that tells the class apart, for example a fork from the side or a mug from above); look-alike (the
+object in a normal view looks like the predicted class, for example a coiled cable and headphones); unclear (none
+of these). Against the brief's list: dim light is "light", angle and look-alike are the same, and I found no label
+errors. "Background" is not a separate cause: the only errors that look like a background effect are the 5 kettle
+photos on the white kitchen table, and those are also the blurred ones, so I put them under privacy blur and say
+that blur and background cannot be separated.
+
+Hypotheses: (1) holds, also with session-level CIs; (2) is not supported for ResNet-18: its drop is about 0 (-0.0006),
+but the session-level CI still reaches 0.079, the bottom of my 0.05 to 0.15 range; it holds for the scratch CNN; (3) is at most half right: after
+scaling phone ECE stays above validation ECE in 6 of 6 runs, but only 1 of 6 CIs excludes 0, scaling did not lower
+ECE in every run, and ResNet-18 is not overconfident on phone photos in every run; (4) half right: fork -> spoon (18) and kettle -> mug (5) appear, dim light explains only 3 errors, and
 mug -> spoon (11) and extension_cord -> headphones (10) were not expected.
 
-Limitations: the phone set has one object per class, so its photos are not independent and the CIs above are too
-narrow for "any phone photo of these classes". The baseline's phone numbers come from a second test evaluation.
+Limitations: the phone set has one object per class, so even the session-level CIs are too narrow for "any phone
+photo of these classes". The baseline's phone numbers come from a second test evaluation. One validation set chose
+the best epoch, T and the threshold. ImageNet already has violin, coffee mug and wooden spoon classes, which helps
+ResNet-18. The center crop cuts a quarter of the width of each 4:3 photo and can clip long objects (ukulele, fork,
+cable).
 
 ## Experiment log
 
@@ -186,9 +215,10 @@ narrow for "any phone photo of these classes". The baseline's phone numbers come
 were started from `scripts/train.py`, which has the same code as the `train` function in step 6 of `project.ipynb`;
 the 3 scratch_100 runs were started from that function in the notebook. The separate scripts were later merged into the notebook and are still in the git history (get them back with
 `git checkout 23b57df -- scripts`). Per-epoch
-output is in `results/train_logs/`. All 9 runs finished. The first 6 (scratch with 30 epochs, and ResNet-18) were
+output is in `results/train_logs/`. All 11 runs finished. The first 6 (scratch with 30 epochs, and ResNet-18) were
 trained 3 at a time on one M4 GPU, so their minutes are longer than one run alone; the 3 scratch_100 runs were
-trained one after another. Failed attempts:
+trained one after another, and the 2 learning-rate runs (`configs/scratch_lr3e-3.json`, `configs/scratch_lr1e-2.json`)
+2 at a time, validation only. Failed attempts:
 
 - The Commons search API returned 429 and "too busy"; I switched to listing categories.
 - 400 px thumbnails were refused with HTTP 400 (Commons serves only standard widths); I switched to 500 px.
@@ -231,8 +261,8 @@ All the analysis code is in `project.ipynb` (the web app is `app.py`), in the or
 preparation, CLIP filter, split, models, training, the test evaluation, analysis, failure gallery and demo.
 Each slow step first loads its saved result from the repository and only does the work if the file is missing, so
 the notebook runs in under a minute, prints exactly the numbers of the report and does not evaluate the test set
-again. To redo a step from scratch, delete its saved file (for example a run's row in
-`results/experiment_log.csv` to train it again).
+again. To redo a step from scratch, delete its saved file (for example a run's validation
+predictions in `results/predictions/` to train it again).
 
 Inference demo on a new photo (JPG, PNG, or iPhone HEIC on macOS only, because it uses the `sips` tool): after
 running the notebook, step 10 is
