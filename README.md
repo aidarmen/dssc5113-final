@@ -91,8 +91,38 @@ Then open http://localhost:8000 and drop one or more photos. Stop it with Ctrl+C
   removed and my reflection was blurred in 22 kettle photos.
 - The test set was pushed before any training and never changed. I later rewrote the git history to remove my name;
   that changed the commit hashes but not the files (test folder tree hash d4640fe).
-- Labeling rules: one label per image, the main object; an image is labeled only if a person can name the class
-  from the image alone; ambiguous images are excluded. The full list of cases and examples is in `data/label_examples.md`.
+
+## Labeling rules
+
+| Label | What counts | Example |
+|---|---|---|
+| `ukulele` | any ukulele (soprano, concert, tenor, baritone) | [photo](data/test_phone/ukulele/ukulele_001.jpg) |
+| `violin` | violin or viola (they cannot be told apart from a photo), with or without bow | [photo](data/test_phone/violin/violin_001.jpg) |
+| `kettle` | electric or stovetop kettle for boiling water | [photo](data/test_phone/kettle/kettle_001.jpg) |
+| `mug` | a drinking cup with a handle, any size or material | [photo](data/test_phone/mug/mug_001.jpg) |
+| `extension_cord` | a power strip with sockets and a cable, or an extension cable on a reel | [photo](data/test_phone/extension_cord/extension_cord_001.jpg) |
+| `headphones` | over-ear or on-ear headphones or a headset with a headband | [photo](data/test_phone/headphones/headphones_001.jpg) |
+| `spoon` | an eating spoon (teaspoon, tablespoon, dessert spoon) | [photo](data/test_phone/spoon/spoon_001.jpg) |
+| `fork` | an eating fork (table fork, dessert fork) | [photo](data/test_phone/fork/fork_001.jpg) |
+
+- One image gets exactly one label: the class of the main object, the one that is largest and in focus.
+- An image is labeled only if a person can name the class from the image alone, without context.
+- Ambiguous cases:
+  - two objects of different classes at a similar size (for example a fork and a spoon side by side): excluded;
+  - a spoon standing in a mug: labeled `mug` if the mug is the main object, otherwise excluded;
+  - teapot, samovar, coffee pot: not a kettle, excluded;
+  - cup without a handle, glass, bowl: not a mug, excluded;
+  - a mug whose handle is hidden only by the angle (it has one): labeled `mug`. This is the one place where I use
+    what I know about the object, not only the image (one test photo, mug_006; written down after the evaluation,
+    the label was not changed);
+  - phone charger or a single plug without sockets: not an extension cord, excluded;
+  - in-ear earbuds: not headphones, excluded;
+  - ladle, serving spoon, spatula: not a spoon, excluded;
+  - serving fork, pitchfork, carving fork: not a fork, excluded;
+  - guitar, banjo-ukulele, guitalele: not a ukulele, excluded;
+  - cello, double bass: not a violin, excluded;
+  - drawings, diagrams, icons, adverts and photos where a person is the main subject: excluded.
+- More labeled examples, including hard and excluded cases: [data/label_examples.md](data/label_examples.md).
 
 ## Trained weights
 
